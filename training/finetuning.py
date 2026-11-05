@@ -18,36 +18,21 @@ import torch
 from models.classifier import SimCLRClassifier
 
 
-def load_pretrained(checkpoint_path, num_classes=10, config=None):
-    checkpoint_path = Path(checkpoint_path)
-
-    if not checkpoint_path.is_file():
-        raise FileNotFoundError(f"Pretrained checkpoint not found: {checkpoint_path}")
-
+def load_pretrained(checkpoint_path, num_classes=10, feature_layer="encoder", ):
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True, )
-    if not config:
-        config = checkpoint["config"]
-    model = SimCLRClassifier(num_classes=num_classes, **config, )
-    full_state_dict = checkpoint["model_state_dict"]
-
-    encoder_state_dict = {key.removeprefix("encoder."): value for key, value in full_state_dict.items()
-                          if key.startswith("encoder.")}
-
-    if not encoder_state_dict:
-        raise ValueError("No encoder weights found in the checkpoint.")
-
-    model.encoder.load_state_dict(
-        encoder_state_dict,
-        strict=True,
-    )
-
-    print(f"Loaded pretrained encoder: {checkpoint_path}")
-    print(f"Architecture configuration: {config}")
+    config = checkpoint["config"]
+    model = SimCLRClassifier(num_classes=num_classes, feature_layer=feature_layer, **config, )
+    state_dict = checkpoint["model_state_dict"]
+    model.backbone.load_state_dict(state_dict, strict=True, )
 
     return model
 
 
-def configure_trainable_layers(model, strategy, unfreeze_backbone=False, ):
+def configure_trainable_layers(
+    model,
+    strategy,
+    unfreeze_backbone=False,
+):
     model = model.module if hasattr(model, "module") else model
 
     for parameter in model.parameters():
@@ -56,8 +41,14 @@ def configure_trainable_layers(model, strategy, unfreeze_backbone=False, ):
     for parameter in model.fc.parameters():
         parameter.requires_grad = True
 
-    if strategy == "full":
+    if strategy == "linear_probe":
+        pass
+
+    elif strategy == "full":
         for parameter in model.encoder.parameters():
+            parameter.requires_grad = True
+
+        for parameter in model.projection_head.parameters():
             parameter.requires_grad = True
 
     elif strategy == "freeze_then_full":
@@ -65,14 +56,11 @@ def configure_trainable_layers(model, strategy, unfreeze_backbone=False, ):
             for parameter in model.encoder.parameters():
                 parameter.requires_grad = True
 
-    elif strategy == "partial":
-        for parameter in model.encoder.layer4.parameters():
-            parameter.requires_grad = True
+            for parameter in model.projection_head.parameters():
+                parameter.requires_grad = True
 
     else:
-        raise ValueError(
-            f"Unsupported fine-tuning strategy: {strategy}"
-        )
+        raise ValueError(f"Unsupported strategy: {strategy}")
 
 
 def train_one_epoch(model, loader, optimizer, criterion, device, epoch,
