@@ -21,6 +21,7 @@ def build_parser():
         help="Root directory for checkpoints, plots, and results", )
     parser.add_argument("--train-cache-path", type=str, default=None,
                         help="path for uint train cache", )
+    parser.add_argument("--val-cache-path", type=str, default=None, help="path for uint val cache", )
     parser.add_argument("--test-cache-path", type=str, default=None,
                         help="path for uint test cache", )
     parser.add_argument("--root-dir", type=str, default=".")
@@ -59,6 +60,8 @@ def build_parser():
     parser.add_argument("--in-channels", type=int, default=3)
     parser.add_argument("--projection-hidden-dim", type=int, default=512)
     parser.add_argument("--projection-layers", type=int, default=2)
+    parser.add_argument("--num-classes", type=int, default=10)
+    parser.add_argument("--from-scratch", action="store_true")
 
     return parser
 
