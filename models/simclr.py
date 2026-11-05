@@ -37,5 +37,5 @@ class SimCLR(nn.Module):
     def get_config(self):
         return {"resnet_variant": self.encoder.resnet_variant, "width_multiplier": self.encoder.width_multiplier,
                 "use_sk": self.encoder.use_sk, "small_image_stem": self.encoder.small_image_stem,
-                "feature_dim": self.feature_dim, "projection_dim": self.projection_dim,
+                "projection_dim": self.projection_dim,
                 "projection_layers": self.projector.num_layers, "projection_hidden_dim": self.projector.hidden_dim}
