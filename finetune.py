@@ -24,18 +24,18 @@ def run_finetuning(args, runtime: Runtime):
     data_dir = Path(args.data_path or root / "data" / args.dataset)
 
     checkpoint_path = args.checkpoint
-    if checkpoint_path is None:
-        checkpoint_path = (
-                root / "outputs" / "checkpoints" / args.ssl_type
-                / f"{args.experiment_name}_checkpoint.pth"
-        )
+    # if checkpoint_path is None:
+    #     checkpoint_path = (
+    #             root / "outputs" / "checkpoints" / args.ssl_type
+    #             / f"{args.experiment_name}_checkpoint.pth"
+    #     )
 
     checkpoint_path = Path(checkpoint_path)
 
-    if not checkpoint_path.is_file():
-        raise FileNotFoundError(
-            f"Pretrained checkpoint not found: {checkpoint_path}"
-        )
+    # if not checkpoint_path.is_file():
+    #     raise FileNotFoundError(
+    #         f"Pretrained checkpoint not found: {checkpoint_path}"
+    #     )
 
     num_epochs = args.epochs if args.epochs is not None else 30
     batch_size = args.batch_size if args.batch_size is not None else 128
@@ -46,8 +46,8 @@ def run_finetuning(args, runtime: Runtime):
 
     config = {"resnet_variant": args.resnet_variant, "width_multiplier": args.width_multiplier,
               "use_sk": args.use_sk, "small_image_stem": args.small_image_stem,
-              "projection_dim": args.projection_dim, "projection_layers": args.projector.num_layers,
-              "projection_hidden_dim": args.projector.hidden_dim}
+              "projection_dim": args.projection_dim, "projection_layers": args.projection_layers,
+              "projection_hidden_dim": args.projection_hidden_dim}
 
     all_results = []
 
@@ -114,7 +114,7 @@ def run_finetuning(args, runtime: Runtime):
 
             results = {
                 "mode": "finetune",
-                "model": args.model,
+                "model": args.resnet_variant,
                 "dataset": args.dataset,
                 "checkpoint": str(checkpoint_path),
                 "strategy": strategy,
