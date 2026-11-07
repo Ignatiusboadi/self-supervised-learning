@@ -49,3 +49,14 @@ cache_imagefolder(
     "cifar10_70noise_train_u8.pt", labeled=True, overwrite=True)
 cache_imagefolder(r"/Users/ignatiusboadi/Documents/Pycharm_Projects/self_supervised_learning/data/val",
                   "cifar10_finetune_val_u8.pt", labeled=True, overwrite=True)
+
+# cache_imagefolder(r"/Users/ignatiusboadi/Documents/Pycharm_Projects/self_supervised_learning/data/cifar10/train",
+#                   "cifar10_finetune_train_u8.pt", labeled=True, overwrite=True)
+# cache_imagefolder(r"/Users/ignatiusboadi/Documents/Pycharm_Projects/self_supervised_learning/data/cifar10/test",
+#                   "cifar10_finetune_test_u8.pt", labeled=True, overwrite=True)
+cache_imagefolder(r"C:\Users\iboad\PycharmProjects\self-supervised-learning\data\train_noise_20",
+                  "cifar10_20noisetrain_u8.pt", labeled=True, overwrite=True)
+cache_imagefolder(r"C:\Users\iboad\PycharmProjects\self-supervised-learning\data\train_noise_70",
+                  "cifar10_70noisetrain_u8.pt", labeled=True, overwrite=True)
+cache_imagefolder(r"C:\Users\iboad\PycharmProjects\self-supervised-learning\data\val",
+                  "cifar10_val_u8.pt", labeled=True, overwrite=True)
