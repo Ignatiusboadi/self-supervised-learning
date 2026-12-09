@@ -7,8 +7,8 @@ from utils.optimizers import disable_bn_running_stats, enable_bn_running_stats
 
 
 def train_one_epoch(model, train_loader, optimizer, device, global_step,
-    total_steps, warmup_steps, peak_lr, epoch, num_epochs, temperature=0.5,
-                    optimizer_name="lars"):
+                    total_steps, warmup_steps, peak_lr, epoch, num_epochs, temperature=0.5,
+                    optimizer_name="lars", use_distance=False, distance_weight=1.0):
     model.train()
 
     running_loss = 0.0
@@ -34,7 +34,8 @@ def train_one_epoch(model, train_loader, optimizer, device, global_step,
                 z = model(x)
                 z_i, z_j = z.chunk(2)
 
-                loss = nt_xent_loss(z_i, z_j, temperature=temperature, )
+                loss = nt_xent_loss(z_i, z_j, temperature=temperature, use_distance=use_distance,
+                                    distance_weight=distance_weight)
                 loss.backward()
                 if not first_pass:
                     first_pass["loss"] = loss.detach()
@@ -52,7 +53,8 @@ def train_one_epoch(model, train_loader, optimizer, device, global_step,
             z = model(x)
             z_i, z_j = z.chunk(2)
 
-            loss = nt_xent_loss(z_i, z_j, temperature=temperature, )
+            loss = nt_xent_loss(z_i, z_j, temperature=temperature, use_distance=use_distance,
+                                distance_weight=distance_weight)
             loss.backward()
             optimizer.step()
 
