@@ -94,7 +94,8 @@ def run_pretraining(args, runtime: Runtime):
         epoch_loss, epoch_lrs, global_step = train_one_epoch(
             model=model, train_loader=loader, optimizer=optimizer, device=runtime.device, global_step=global_step,
             total_steps=total_steps, warmup_steps=warmup_steps, peak_lr=base_lr, epoch=epoch, num_epochs=num_epochs,
-            temperature=args.temperature, optimizer_name=optimizer_name)
+            temperature=args.temperature, optimizer_name=optimizer_name, use_distance=args.use_distance,
+            distance_weight=args.distance_weight)
 
         if runtime.distributed:
             loss_tensor = torch.tensor(epoch_loss, device=runtime.device, dtype=torch.float64)
