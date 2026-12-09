@@ -52,7 +52,10 @@ def build_parser():
     parser.add_argument("--strategies", nargs="+",
                         choices=["full", "freeze_then_full", "linear_probe", "partial"], default=["full"],
                         help="Run one or multiple fine-tuning strategy(ies)", )
-    parser.add_argument("--use-distance", action="store_true")
+    parser.add_argument("--use-distance", action="store_true",
+                        help="use distance loss during pretraining")
+    parser.add_argument("--distance-weight", type=float, default=1.0,
+                        help="distance loss weight", )
     parser.add_argument("--width-multiplier", type=int, default=1)
     parser.add_argument("--use-sk", action="store_true", )
     parser.add_argument("--small-image-stem", action="store_true", )
