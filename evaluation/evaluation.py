@@ -25,7 +25,7 @@ def metrics_from_confusion(cm):
 def evaluate_model(model, test_loader, classes, device, checkpoint_path=None,
                    prefix="test", verbose=True):
     if checkpoint_path is not None:
-        state_dict = torch.load(Path(checkpoint_path), map_location=device, weights_only=True)
+        state_dict = torch.load(Path(checkpoint_path), map_location=device, weights_only=True)["state_dict"]
         model.load_state_dict(state_dict, strict=True)
 
     model.eval()
