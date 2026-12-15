@@ -5,20 +5,16 @@ from pathlib import Path
 from data_pipeline.finetuning_data import get_finetuning_loaders
 from data_pipeline.gpu_finetune_data import get_finetuning_loaders_gpu
 from models.csr import train_csr, train_classifier, CSRClassifier, load_simclr_encoder
-from utils.evaluation import evaluate_model
-from utils.plotting import plot_fig
+from evaluation.evaluation import evaluate_model
 
 
 def run_csr(args, runtime):
     device = runtime.device
     root = Path(args.root_dir)
 
-    base_output_dir = Path(args.output_dir or root / "outputs")
-    plot_dir = base_output_dir / "plots"
-    output_root = base_output_dir / "csr_outputs"
-
-    plot_dir.mkdir(parents=True, exist_ok=True)
-    output_root.mkdir(parents=True, exist_ok=True)
+    # base_output_dir = Path(args.output_dir or root / "outputs")
+    plot_dir = Path(args.plot_dir) # base_output_dir / "plots"
+    output_root = Path(args.output_dir) # base_output_dir / "csr_outputs"
 
     data_dir = Path(args.data_path or root / "data" / args.dataset)
 
@@ -78,6 +74,8 @@ def run_csr(args, runtime):
         k_aux=args.csr_auxk,
         beta=args.csr_beta,
         device=device,
+        output_dir=args.output_dir,
+        experiment_name=args.experiment_name
     )
 
     classifier = train_classifier(
@@ -90,6 +88,8 @@ def run_csr(args, runtime):
         epochs=classifier_epochs,
         lr=args.classifier_learning_rate,
         device=device,
+        output_dir=args.output_dir,
+        experiment_name=args.experiment_name
     )
 
     model = CSRClassifier(

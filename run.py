@@ -1,7 +1,11 @@
 import argparse
+import os
 import torch
 
+from dotenv import load_dotenv
+from pathlib import Path
 from utils.distributed import setup_runtime, cleanup_runtime
+
 
 
 def build_parser():
@@ -10,21 +14,22 @@ def build_parser():
     parser.add_argument("--experiment-name", type=str, default=None)
     parser.add_argument("--mode", choices=["pretrain", "finetune", "csr"], required=True,
         help="Training workflow to execute", )
-    parser.add_argument("--resnet-variant", choices=["resnet18", "resnet34", "resnet50", ],
+    parser.add_argument("--ssl-type", default="simclr", choices=["simclr", "simclrv2"])
+    parser.add_argument("--resnet-variant",
+                        choices=["resnet18", "resnet34", "resnet50", "resnet101", "resnet152"],
                         default="resnet18", help="Backbone architecture", )
     parser.add_argument("--dataset", type=str, default="cifar10", help="Dataset name", )
     parser.add_argument("--data-path", type=str, default=None,
                         help="Dataset directory; defaults depend on the mode", )
     parser.add_argument("--image-size", type=int, default=None,
                         help="Image size, use dataset default if omitted")
-    parser.add_argument("--output-dir", type=str, default=None,
-        help="Root directory for checkpoints, plots, and results", )
+    # parser.add_argument("--root-dir", type=str, default=".")
+    # parser.add_argument("--output-dir", type=str, default=None,
+    #     help="Root directory for checkpoints, plots, and results", )
     parser.add_argument("--train-cache-path", type=str, default=None,
                         help="path for uint train cache", )
     parser.add_argument("--val-cache-path", type=str, default=None, help="path for uint val cache", )
-    parser.add_argument("--test-cache-path", type=str, default=None,
-                        help="path for uint test cache", )
-    parser.add_argument("--root-dir", type=str, default=".")
+    parser.add_argument("--test-cache-path", type=str, default=None, help="path for uint test cache", )
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--learning-rate", type=float, default=None)
@@ -41,15 +46,16 @@ def build_parser():
     parser.add_argument("--patience", type=int, default=10)
     parser.add_argument("--checkpoint", type=str, default=None,
         help="Path to the pretrained encoder or model checkpoint", )
-    parser.add_argument("--strategy", choices=["full", "freeze_then_full", "linear_probe", "partial"],
-        default="full", )
     parser.add_argument("--freeze-epochs", type=int, default=10)
     parser.add_argument("--data-fraction", type=float, nargs="+", default=[1.0],
         help="One or more training fractions, e.g. 1.0 0.5", )
     parser.add_argument("--strategies", nargs="+",
-                        choices=["full", "freeze_then_full", "linear_probe", "partial"], default=None,
-                        help="Run multiple fine-tuning strategies", )
-    parser.add_argument("--ssl-type", default="simclr", choices=["simclr", "simclrv2"])
+                        choices=["full", "freeze_then_full", "linear_probe", "partial"], default=["full"],
+                        help="Run one or multiple fine-tuning strategy(ies)", )
+    parser.add_argument("--use-distance", action="store_true",
+                        help="use distance loss during pretraining")
+    parser.add_argument("--distance-weight", type=float, default=1.0,
+                        help="distance loss weight", )
     parser.add_argument("--width-multiplier", type=int, default=1)
     parser.add_argument("--use-sk", action="store_true", )
     parser.add_argument("--small-image-stem", action="store_true", )
@@ -78,6 +84,15 @@ def build_parser():
 
 def main():
     args = build_parser().parse_args()
+    args.root_dir = Path(__file__).parent
+    args.output_dir = os.path.join(args.root_dir, "outputs", args.mode)
+    args.plot_dir = os.path.join(args.root_dir, "outputs", "plots")
+    os.makedirs(args.output_dir, exist_ok=True)
+    os.makedirs(os.path.join(args.output_dir, args.experiment_name), exist_ok=True)
+    os.makedirs(args.plot_dir, exist_ok=True)
+    print("Outputs are saved to", args.output_dir)
+    print("Plots are saved to", args.plot_dir)
+
     runtime = setup_runtime(args.device)
 
     if args.epochs is not None and args.epochs < 1:

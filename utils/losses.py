@@ -15,9 +15,12 @@ def _gather_with_grad(x):
     return torch.cat(all_gather(x), dim=0), dist.get_rank(), dist.get_world_size()
 
 
-def nt_xent_loss(z_i, z_j, temperature=0.5):
+def nt_xent_loss(z_i, z_j, temperature=0.5, use_distance=False,
+                 distance_weight=1.0):
     if z_i.shape != z_j.shape:
         raise ValueError(f"shape mismatch: {z_i.shape} vs {z_j.shape}")
+    if use_distance:
+        distance_loss = distance_weight * F.mse_loss(z_i, z_j)
 
     with torch.autocast(device_type=z_i.device.type, enabled=False):
         z_i = F.normalize(z_i.float(), dim=1)
@@ -40,5 +43,7 @@ def nt_xent_loss(z_i, z_j, temperature=0.5):
         mask = torch.zeros_like(logits, dtype=torch.bool)
         mask[rows, self_idx] = True
         logits = logits.masked_fill(mask, float("-inf"))
+        if use_distance:
+            return F.cross_entropy(logits, pos_idx) + distance_loss
 
         return F.cross_entropy(logits, pos_idx)

@@ -5,7 +5,7 @@ from pathlib import Path
 from data_pipeline.finetuning_data import get_finetuning_loaders
 from training.finetuning import load_pretrained, fit_finetuning
 from utils.distributed import Runtime
-from utils.evaluation import evaluate_model
+from evaluation.evaluation import evaluate_model
 from utils.plotting import plot_fig
 from data_pipeline.gpu_finetune_data import get_finetuning_loaders_gpu
 from models.classifier import SimCLRClassifier
@@ -14,13 +14,9 @@ from models.classifier import SimCLRClassifier
 def run_finetuning(args, runtime: Runtime):
     device = runtime.device
     root = Path(args.root_dir)
-    base_output_dir = Path(args.output_dir or root / "outputs")
-    plot_dir = base_output_dir / "plots"
-    output_root = base_output_dir / "finetuning_outputs"
-
-    plot_dir.mkdir(parents=True, exist_ok=True)
-    output_root.mkdir(parents=True, exist_ok=True)
-
+    # base_output_dir = Path(args.output_dir or root / "outputs")
+    plot_dir = args.plot_dir
+    output_root = args.output_dir # base_output_dir / "finetuning_outputs"
     data_dir = Path(args.data_path or root / "data" / args.dataset)
 
     checkpoint_path = args.checkpoint
@@ -42,7 +38,7 @@ def run_finetuning(args, runtime: Runtime):
     learning_rate = args.learning_rate if args.learning_rate is not None else 0.001
     weight_decay = args.weight_decay if args.weight_decay is not None else 5e-4
     optimizer_name = args.optimizer or "adamw"
-    strategies = args.strategies or [args.strategy]
+    strategies = args.strategies
 
     config = {"resnet_variant": args.resnet_variant, "width_multiplier": args.width_multiplier,
               "use_sk": args.use_sk, "small_image_stem": args.small_image_stem,
@@ -53,7 +49,7 @@ def run_finetuning(args, runtime: Runtime):
 
     for strategy in strategies:
         for fraction in args.data_fraction:
-            output_dir = output_root / args.experiment_name
+            output_dir = Path(output_root) / args.experiment_name
             output_dir.mkdir(parents=True, exist_ok=True)
 
             print("\n" + "=" * 70)
@@ -78,38 +74,30 @@ def run_finetuning(args, runtime: Runtime):
                     val_fraction=0.2, val_cache_path=args.val_cache_path)
             if args.from_scratch:
                 model = SimCLRClassifier(num_classes=args.num_classes, **config)
+                num_classes = args.num_classes
             else:
-                model = load_pretrained(checkpoint_path=str(checkpoint_path), num_classes=len(classes))
+                model, config = load_pretrained(checkpoint_path=str(checkpoint_path), num_classes=len(classes))
+                num_classes = len(classes)
 
             model, history = fit_finetuning(
-                model=model,
-                train_loader=train_loader,
-                val_loader=val_loader,
-                device=device,
-                output_dir=output_dir,
-                strategy=strategy,
-                num_epochs=num_epochs,
-                freeze_epochs=args.freeze_epochs,
-                patience=args.patience,
-                learning_rate=learning_rate,
-                weight_decay=weight_decay,
-                opt_name=optimizer_name,
-                feature_layer=args.feature_layer,
-            )
+                model=model, train_loader=train_loader, val_loader=val_loader, device=device, output_dir=output_dir,
+                strategy=strategy, num_epochs=num_epochs, freeze_epochs=args.freeze_epochs, patience=args.patience,
+                learning_rate=learning_rate, weight_decay=weight_decay, opt_name=optimizer_name,
+                feature_layer=args.feature_layer, config=config, num_classes=num_classes, )
 
             plot_fig("Epoch", "Validation Loss",
                      f"Fine-Tuning training & validation Loss",
-                     str(plot_dir / f"{args.ssl_type}/{args.experiment_name}_{strategy}_{fraction}_val_loss.png"),
+                     Path(plot_dir) / f"{args.ssl_type}/{args.experiment_name}_{strategy}_{fraction}_val_loss.png",
                      train_data=history["train_loss"], val_data=history["val_loss"])
 
             plot_fig("Epoch", "Validation F1 (macro-average) (%)",
                      f"Fine-Tuning validation F1 Macro-average",
-                     str(plot_dir / f"{args.ssl_type}/{args.experiment_name}_{strategy}_{fraction}_val_f1_macro.png"),
+                     Path(plot_dir) / f"{args.ssl_type}/{args.experiment_name}_{strategy}_{fraction}_val_f1_macro.png",
                      val_data=history["val_macro_f1"])
 
             metrics = evaluate_model(
                 model=model, test_loader=test_loader, classes=classes, device=device,
-                checkpoint_path=output_dir / f"best_model.pth",
+                checkpoint_path=Path(output_dir) / f"best_model.pth",
             )
 
             results = {
@@ -135,7 +123,7 @@ def run_finetuning(args, runtime: Runtime):
             )
 
             if is_main_process:
-                with open(output_dir / f"{args.experiment_name}_{strategy}_{fraction}_results.json", "w") as f:
+                with open(Path(output_dir) / f"{args.experiment_name}_{strategy}_{fraction}_results.json", "w") as f:
                     json.dump(results, f, indent=2)
 
             all_results.append(results)
@@ -156,7 +144,7 @@ def run_finetuning(args, runtime: Runtime):
         for result in all_results
     ]
 
-    summary_path = output_root / f"{args.experiment_name}_summary.json"
+    summary_path = Path(output_root) / f"{args.experiment_name}_summary.json"
 
     with open(summary_path, "w") as f:
         json.dump(summary, f, indent=2)
