@@ -12,9 +12,6 @@ from sklearn.metrics import balanced_accuracy_score, f1_score
 from utils.optimizers import disable_bn_running_stats, enable_bn_running_stats
 from models.classifier import SimCLRClassifier
 
-from pathlib import Path
-import torch
-
 
 def load_pretrained(checkpoint_path, num_classes=10, config=None):
     checkpoint_path = Path(checkpoint_path)
@@ -37,7 +34,7 @@ def load_pretrained(checkpoint_path, num_classes=10, config=None):
     return model, config
 
 
-def configure_trainable_layers(model, strategy, unfreeze_backbone=False, ):
+def configure_trainable_layers(model, strategy, unfreeze_backbone=False, feature_layer="encoder"):
     model = model.module if hasattr(model, "module") else model
     for parameter in model.parameters():
         parameter.requires_grad = False
@@ -53,11 +50,8 @@ def configure_trainable_layers(model, strategy, unfreeze_backbone=False, ):
     elif strategy == "partial":
         for parameter in model.encoder.layer4.parameters():
             parameter.requires_grad = True
-
-    # else:
-    #     raise ValueError(
-    #         f"Unsupported fine-tuning strategy: {strategy}"
-    #     )
+    else:
+        raise ValueError(f"Unsupported fine-tuning strategy: {strategy}")
 
 
 def train_one_epoch(model, loader, optimizer, criterion, device, epoch,
@@ -77,8 +71,6 @@ def train_one_epoch(model, loader, optimizer, criterion, device, epoch,
     for images, labels in progress:
         images = images.to(device, non_blocking=True)
         labels = labels.to(device, non_blocking=True)
-
-        optimizer.zero_grad(set_to_none=True)
 
         optimizer.zero_grad(set_to_none=True)
 
@@ -195,7 +187,6 @@ def fit_finetuning(model, train_loader, val_loader, device, output_dir, feature_
             model,
             strategy,
             unfreeze_backbone=unfreeze_backbone,
-            feature_layer=feature_layer,
         )
 
         train_loss, train_accuracy = train_one_epoch(
@@ -277,7 +268,7 @@ def fit_finetuning(model, train_loader, val_loader, device, output_dir, feature_
                 print(
                     f"Early stopping at epoch {epoch + 1}. "
                     f"Best epoch: {best_epoch}, "
-                    f"best validation loss: {best_val_macro_f1:.4f}"
+                    f"best val macro-F1: {best_val_macro_f1:.4f}"
                 )
             break
 
@@ -285,12 +276,12 @@ def fit_finetuning(model, train_loader, val_loader, device, output_dir, feature_
         dist.barrier()
 
     if distributed:
-        state = torch.load(
-            best_path["state_dict"],
+        checkpoint = torch.load(
+            best_path,
             map_location=device,
             weights_only=True,
         )
-        base_model.load_state_dict(state)
+        base_model.load_state_dict(checkpoint["state_dict"])
     elif best_state is not None:
         base_model.load_state_dict(best_state)
     else:
