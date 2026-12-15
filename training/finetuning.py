@@ -286,7 +286,7 @@ def fit_finetuning(model, train_loader, val_loader, device, output_dir, feature_
 
     if distributed:
         state = torch.load(
-            best_path,
+            best_path["state_dict"],
             map_location=device,
             weights_only=True,
         )
